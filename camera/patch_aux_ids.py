@@ -36,18 +36,18 @@ Instead of adding cases, it retargets existing ones. getCameraIdInfo() dispatche
     0xaab16  CMP R1, #0x13 ; BLE loc_AAB36          ids <= 19  -> 0, 1, 2 handled, rest fail
     0xaab1e  CMP R1, #0x14 ; BEQ loc_AAB54          id 20 (logical dual wide+depth)
     0xaab22  CMP R1, #0x17 ; BNE fail               id 23 (logical dual wide+sub)
-    0xaab46  CMP R1, #0x32 ; BEQ loc_AAB74          id 50 -> qword_AABD8 = {9,-1,2,-1}  camInfoIndex 9, master 2  (S5K4HA depth)
-    0xaab4a  CMP R1, #0x34 ; (fall)                 id 52 -> qword_AABC8 = {11,-1,4,-1} camInfoIndex 11, master 4 (GC5035 wide-sub)
+    0xaab46  CMP R1, #0x32 ; BEQ loc_AAB74          id 50 -> qword_AABD8 = {9,-1,2,-1}  camInfoIndex 9, master 2  (S5K4HA 8MP ultrawide, 1.42mm)
+    0xaab4a  CMP R1, #0x34 ; (fall)                 id 52 -> qword_AABC8 = {11,-1,4,-1} camInfoIndex 11, master 4 (GC5035 5MP depth/sub, 1.90mm)
 
 Public ids 20 and 23 are unreachable in practice - the count filter never exposes them and an app can
 only open 0..count-1 - so their dispatch block is spent. It is retargeted to 3 and 4 and pointed at
 the two existing aux bodies, and the low branch's "not 0/1/2 -> fail" is redirected into that block:
 
     0xaab1e  CMP R1, #3                       (was #0x14)
-    0xaab20  BEQ loc_AAB74                    (was loc_AAB54; aux depth body: R1=1, R3=&qword_AABD8)
+    0xaab20  BEQ loc_AAB74                    (was loc_AAB54; aux ultrawide body: R1=1, R3=&qword_AABD8)
     0xaab22  CMP R1, #4                       (was #0x17)
     0xaab24  BNE fail                         (unchanged)
-    0xaab26  B   loc_AAB4E                    (was ADR R3, qword_AABA8; aux wide-sub body)
+    0xaab26  B   loc_AAB4E                    (was ADR R3, qword_AABA8; aux depth/sub body)
     0xaab3e  BNE loc_AAB1E                    (was loc_AAB88: ids 3..19 now reach the block above)
     table row 5 camInfoIndex 50 -> 3          (so the count loop sees 3 <= 19 and counts it)
     table row 6 camInfoIndex 52 -> 4
@@ -84,12 +84,12 @@ TREE = "/mnt/aosp/rom/crdroid16/vendor/samsung/a30s/proprietary/vendor/lib/libex
 EDITS = [
     ("getCameraIdInfo: dispatch slot 1 tests public id 3 (was 20)",
      695070, bytes.fromhex("1429"), bytes.fromhex("0329")),
-    ("getCameraIdInfo: id 3 -> aux depth body @0xaab74 (was the id-20 body)",
+    ("getCameraIdInfo: id 3 -> aux ultrawide body @0xaab74 (was the id-20 body)",
      695072, bytes.fromhex("18d0"), bytes.fromhex("28d0")),
     ("getCameraIdInfo: dispatch slot 2 tests public id 4 (was 23)",
      695074, bytes.fromhex("1729"), bytes.fromhex("0429")),
     # 0xaab24 "BNE fail" is deliberately left alone: ids that are neither 3 nor 4 still fail.
-    ("getCameraIdInfo: id 4 -> aux wide-sub body @0xaab4e (was ADR to the id-23 data)",
+    ("getCameraIdInfo: id 4 -> aux depth/sub body @0xaab4e (was ADR to the id-23 data)",
      695078, bytes.fromhex("20a3"), bytes.fromhex("12e0")),
     ("getCameraIdInfo: ids 3..19 route into the aux dispatch (was straight to fail)",
      695102, bytes.fromhex("23d1"), bytes.fromhex("eed1")),
